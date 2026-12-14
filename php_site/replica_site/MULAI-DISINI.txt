@@ -1,0 +1,24 @@
+WEBSITE DESA SAMBI
+==============================================
+1. Upload file ZIP ini ke public_html lalu Extract (index.php & .htaccess harus langsung di public_html).
+2. Buat database MySQL + user database di cPanel (centang ALL PRIVILEGES).
+3. Import database/desa_db.sql melalui phpMyAdmin ke database yang masih kosong.
+4. Edit config/config.php: isi db_name, db_user, db_pass (base_url boleh dikosongkan).
+5. Pastikan folder uploads/ dan storage/ dapat ditulis (permission 755 atau 775).
+6. Login melalui /admin/login
+   Username: arko
+   Password: password yang diisi saat cloning; wajib diganti pada login pertama.
+7. Unggah logo, favicon, foto kepala desa, dan ikon aplikasi melalui menu Pengaturan.
+
+YANG IKUT TERSALIN
+- Seluruh kode program, struktur database terbaru, tema, warna, font, tata letak,
+  background/video hero, menu navigasi, efek event, jenis layanan surat, peran & hak akses.
+
+YANG TIDAK TERSALIN
+- Berita, pengumuman, agenda, dokumen, galeri, foto & data perangkat desa, data penduduk,
+  permohonan, pengaduan, pesan, log, akun admin lama, token WhatsApp/push dari desa sumber.
+- Sebagai gantinya disediakan contoh teks (1 berita, 1 pengumuman, perangkat desa tanpa foto, profil desa) yang bisa diedit.
+
+FITUR YANG DINONAKTIFKAN
+Tidak ada; semua fitur aktif.
+Fitur dapat diaktifkan kembali melalui config/features.php (ubah nilainya menjadi true).

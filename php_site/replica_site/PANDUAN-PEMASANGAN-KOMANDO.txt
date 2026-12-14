@@ -1,0 +1,36 @@
+PANDUAN PEMASANGAN PERBAIKAN + PUSAT KOMANDO
+=============================================
+
+CARA CEPAT (disarankan), memakai file "patch-desa-sambi-*.zip":
+1. cPanel > File Manager > public_html.
+2. Upload patch-desa-sambi-*.zip, klik Extract, lalu pilih Overwrite/Timpa.
+   (Isi zip berada di folder "website/". Pindahkan isinya ke public_html,
+    atau extract langsung ke public_html lalu pindahkan isi "website" ke luar.)
+   config/config.php TIDAK ikut ditimpa.
+3. Pastikan folder storage/ bisa ditulis (permission 755 atau 775).
+4. cPanel > MultiPHP INI Editor > pilih domain. Bila ada "session.save_path"
+   berisi /var/cpanel/php/sessions/ea-php83 dan hosting Anda bukan PHP 8.3 cPanel,
+   kosongkan nilainya. Aplikasi juga sudah otomatis memakai storage/sessions bila
+   folder itu tidak ada.
+5. Login admin, lalu buka Administrator > Pusat Komando.
+   Tabel baru dibuat otomatis. Bila mau manual: impor database/komando.sql di phpMyAdmin.
+
+MENGAKTIFKAN CRON (agar peringatan WA berjalan 24 jam):
+cPanel > Cron Jobs > Common Settings: "Once Per Five Minutes (*/5 * * * *)"
+Command:
+  php /home/USERNAME_CPANEL/public_html/tools/cron-komando.php >/dev/null 2>&1
+(Ganti USERNAME_CPANEL. Path lengkapnya juga tampil di panel Pengaturan Pusat Komando.)
+Tanpa cron, pengecekan hanya berjalan saat halaman Pusat Komando sedang dibuka.
+
+PENGATURAN WHATSAPP:
+- Pastikan Fonnte aktif di Pengaturan Website > WhatsApp (token sudah ada).
+- Di Pusat Komando > Pengaturan: isi nomor penerima (pisahkan dengan koma). Bila dikosongkan,
+  pesan dikirim ke nomor akun Super Admin.
+- Atur jam ringkasan harian, kota cuaca, lalu tekan SIMPAN, kemudian KIRIM TES.
+
+CATATAN:
+- Jika seluruh server hosting mati, tidak ada kode di server itu yang bisa mengirim WA.
+  Agar peringatan "website down" tetap terkirim, pasang juga Pusat Komando di hosting lain
+  atau pakai pemantau eksternal, lalu tambahkan alamat website ini sebagai target.
+- Bila memakai proxy selain Cloudflare, tambahkan IP proxy ke config/config.php:
+  'trusted_proxies' => ['1.2.3.4/32'],

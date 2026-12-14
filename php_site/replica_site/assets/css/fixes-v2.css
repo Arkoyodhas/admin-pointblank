@@ -1,0 +1,83 @@
+/* ===== Perbaikan v2: ikon live chat logo desa, ikon peta UMKM, performa scroll ===== */
+
+/* Live chat: tombol tetap ikon chat; avatar di kepala popup memakai logo desa */
+.lc-avatar.lc-avatar--logo{background:#fff;padding:3px;overflow:hidden}
+.lc-avatar--logo img{width:100%;height:100%;object-fit:contain}
+
+/* UMKM: tombol peta dengan ikon peta realistis */
+.umkm-map-btn{display:inline-flex;align-items:center;justify-content:center;padding:.2rem .45rem;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:.55rem;box-shadow:0 2px 6px -3px rgba(0,0,0,.35);transition:transform .2s ease,box-shadow .2s ease}
+.umkm-map-btn img{width:30px;height:30px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+.umkm-map-btn:hover{transform:translateY(-2px);box-shadow:0 6px 14px -6px rgba(0,0,0,.4);background:#fff}
+html[data-theme=dark] .umkm-map-btn{background:#1d2a26;border-color:rgba(255,255,255,.14)}
+
+/* Pilih file (form pengaduan & layanan) */
+.fp-drop{position:relative;display:flex;align-items:center;gap:.85rem;padding:1rem 1.1rem;border:2px dashed color-mix(in srgb,var(--c-primary,#0f6b4e) 45%,transparent);border-radius:1rem;background:linear-gradient(135deg,color-mix(in srgb,var(--c-primary,#0f6b4e) 7%,#fff),#fff);cursor:pointer;transition:border-color .2s,background-color .2s,transform .2s,box-shadow .2s;margin:0}
+.fp-drop:hover,.fp-drop.is-drag{border-color:var(--c-primary,#0f6b4e);box-shadow:0 10px 24px -14px color-mix(in srgb,var(--c-primary,#0f6b4e) 70%,transparent);transform:translateY(-1px)}
+.fp-drop.is-drag{background:color-mix(in srgb,var(--c-primary,#0f6b4e) 12%,#fff)}
+.fp-drop .fp-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1}
+.fp-icon{flex:none;width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.55rem;color:#fff;background:var(--c-primary,#0f6b4e);box-shadow:0 8px 18px -10px var(--c-primary,#0f6b4e);transition:transform .25s;overflow:hidden}
+.fp-drop:hover .fp-icon{transform:scale(1.06) rotate(-4deg)}
+.fp-icon img{width:100%;height:100%;object-fit:cover}
+.fp-body{min-width:0;flex:1;display:flex;flex-direction:column;line-height:1.35}
+.fp-title{font-weight:600;font-size:.95rem;color:var(--c-text,#1d2b27)}
+.fp-title b{color:var(--c-primary,#0f6b4e)}
+.fp-hint{font-size:.78rem;color:#6c7a76}
+.fp-name{font-weight:600;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c-text,#1d2b27)}
+.fp-clear{position:relative;z-index:2;flex:none;border:0;width:34px;height:34px;border-radius:50%;background:#fde8e6;color:#c0392b;display:flex;align-items:center;justify-content:center;transition:background-color .2s,transform .2s}
+.fp-clear:hover{background:#f9cfcb;transform:scale(1.08)}
+.fp-drop.has-file{border-style:solid;border-color:var(--c-primary,#0f6b4e)}
+.fp-drop.has-file .fp-icon{background:#1f9d55}
+.fp-drop.is-error{border-color:#dc3545;background:#fff5f5}
+.fp-drop.is-error .fp-hint{color:#dc3545}
+html[data-theme=dark] .fp-drop{background:#17221f;border-color:rgba(255,255,255,.22)}
+html[data-theme=dark] .fp-title,html[data-theme=dark] .fp-name{color:#e8f1ee}
+@media (max-width:575.98px){.fp-drop{padding:.85rem}.fp-icon{width:44px;height:44px;font-size:1.3rem}}
+
+/* Diorama beranda: gambar + efek gerak 3D */
+.hx-dio-stage{position:absolute;inset:6% 0 auto 0;will-change:transform;z-index:2}
+.hx-dio-stage .hx-diorama-still{position:relative;inset:auto;display:block;width:100%;height:auto;opacity:1!important;transform:none!important}
+.hx-dio-sheen{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--sx,50%) var(--sy,40%),rgba(255,250,235,.38),rgba(255,250,235,0) 42%);mix-blend-mode:soft-light;-webkit-mask:var(--dio-mask) center/100% 100% no-repeat;mask:var(--dio-mask) center/100% 100% no-repeat}
+.hx-dio-water{position:absolute;left:65%;top:47%;width:21%;height:17%;pointer-events:none}
+.hx-dio-water i{position:absolute;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,255,255,.85) 30%,rgba(255,255,255,0) 70%);opacity:0;animation:dioSpark 3.5s ease-in-out infinite}
+.hx-dio-water i::before,.hx-dio-water i::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:1.5px;margin:-.75px -7px;background:linear-gradient(90deg,transparent,#fff,transparent)}
+.hx-dio-water i::after{transform:rotate(90deg)}
+@keyframes dioSpark{0%,100%{opacity:0;transform:scale(.4)}45%{opacity:.95;transform:scale(1)}60%{opacity:0;transform:scale(.6)}}
+.hx-dio-shadow{position:absolute;left:12%;right:12%;top:70%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(6,58,48,.3),rgba(6,58,48,0));transform:scale(calc(1 - var(--float,0) * .04));opacity:calc(.9 - var(--float,0) * .1);z-index:1;pointer-events:none}
+.hx-dio-birds{position:absolute;left:0;top:2%;width:100%;height:30%;pointer-events:none;z-index:3;overflow:hidden}
+.hx-dio-birds svg{position:absolute;left:-8%;width:22px;height:10px;fill:none;stroke:#2c4a43;stroke-width:1.6;stroke-linecap:round;opacity:.75;animation:dioBird 19s linear infinite,dioFlap .55s ease-in-out infinite alternate}
+.hx-dio-birds svg:nth-child(1){top:18%}
+.hx-dio-birds svg:nth-child(2){top:8%;width:16px;animation-delay:-1.2s,-.2s;animation-duration:19s,.5s}
+.hx-dio-birds svg:nth-child(3){top:28%;width:18px;animation-delay:-2.1s,-.35s;animation-duration:19s,.6s}
+@keyframes dioBird{0%{left:-10%;margin-top:0}50%{left:50%;margin-top:-18px}100%{left:110%;margin-top:6px}}
+@keyframes dioFlap{from{scale:1 1}to{scale:1 .45}}
+html[data-theme=dark] .hx-dio-birds svg{stroke:#cfe9e1}
+/* Titik info diorama */
+.hx-dio-spot{position:absolute;z-index:4;transform:translate3d(-50%,-50%,2px)}
+.hx-dio-pin{position:relative;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:var(--c-primary,#0f6b4e);color:#fff;font-size:.8rem;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px -4px rgba(0,0,0,.45);cursor:pointer;padding:0;transition:transform .2s ease,background-color .2s ease}
+.hx-dio-pin::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #fff;opacity:0;animation:dioPulse 2.4s ease-out infinite;animation-delay:inherit}
+.hx-dio-pin:hover,.hx-dio-spot.is-open .hx-dio-pin{transform:scale(1.15);background:var(--c-accent,#e8b44c);color:#1d2b27}
+.hx-dio-pin:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@keyframes dioPulse{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.hx-dio-tip{position:absolute;left:50%;bottom:calc(100% + 12px);width:max-content;max-width:230px;padding:.6rem .8rem;border-radius:.85rem;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 14px 30px -12px rgba(6,40,33,.45);color:#1d2b27;font-size:.8rem;line-height:1.4;text-align:left;opacity:0;visibility:hidden;transform:translate(-50%,6px) scale(.96);transform-origin:50% 100%;transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s;pointer-events:none}
+.hx-dio-tip::after{content:"";position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-top-color:rgba(255,255,255,.96)}
+.hx-dio-tip strong{display:block;font-size:.86rem;color:var(--c-primary,#0f6b4e);margin-bottom:.15rem}
+.hx-dio-tip span{display:block}
+.hx-dio-spot.is-open .hx-dio-tip{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1);transition:opacity .2s ease,transform .2s ease;pointer-events:auto}
+.hx-dio-spot.is-open{z-index:6}
+.hx-dio-spot.is-below .hx-dio-tip{bottom:auto;top:calc(100% + 12px);transform-origin:50% 0;transform:translate(-50%,-6px) scale(.96)}
+.hx-dio-spot.is-below .hx-dio-tip::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:rgba(255,255,255,.96)}
+html[data-theme=dark] .hx-dio-spot.is-below .hx-dio-tip::after{border-bottom-color:rgba(23,34,31,.95)}
+.hx-dio-spot.is-below.is-open .hx-dio-tip{transform:translate(-50%,0) scale(1)}
+@media (hover:hover){.hx-dio-spot.is-below:hover .hx-dio-tip{transform:translate(-50%,0) scale(1)}}
+@media (hover:hover){.hx-dio-spot:hover .hx-dio-tip{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1);transition:opacity .2s ease,transform .2s ease}.hx-dio-spot:hover{z-index:6}}
+html[data-theme=dark] .hx-dio-tip{background:rgba(23,34,31,.95);color:#e8f1ee}
+html[data-theme=dark] .hx-dio-tip::after{border-top-color:rgba(23,34,31,.95)}
+html[data-theme=dark] .hx-dio-tip strong{color:#7fd8bd}
+@media (max-width:575.98px){.hx-dio-pin{width:26px;height:26px;font-size:.7rem}.hx-dio-tip{max-width:190px;font-size:.75rem}}
+@media (prefers-reduced-motion:reduce){.hx-dio-pin::before{animation:none}}
+@media (prefers-reduced-motion:reduce){.hx-dio-water,.hx-dio-birds{display:none}}
+
+/* Scroll halus: cegah bentrok smooth-scroll native dengan Lenis, batasi area repaint dekorasi */
+html.lenis,html.lenis body{scroll-behavior:auto!important}
+.sk-layer{pointer-events:none;contain:layout paint}
+.hx-hero{contain:paint}

@@ -1,0 +1,59 @@
+/* ===== Header halaman: pemandangan desa yang tenang & sederhana (pagi / siang / senja) ===== */
+.page-header.ph{
+  --ph-sky1:#dcecef;--ph-sky2:#f6f3e8;--ph-sun:#fde7b4;--ph-sunx:82%;--ph-suny:34%;
+  --ph-m1:#cddcd6;--ph-m2:#b2cfbe;--ph-f1:#c3dba6;--ph-f2:#aacd8b;
+  --ph-tree:#8fb88f;--ph-tree2:#7eab80;--ph-trunk:#a08a72;--ph-roof:#cf9372;--ph-wall:#faf3e3;--ph-win:#b79a80;
+  --ph-ink:#15302a;--ph-sub:#4a6259;--ph-accent:#0f6b4e;--ph-cloud:#ffffff;
+  position:relative;overflow:hidden;isolation:isolate;
+  background:var(--ph-sky2)!important;animation:none!important;
+  padding:clamp(1.8rem,3vw,2.6rem) 0 max(4.8rem,calc(106vw * 190 / 1440 * .62))!important;
+  border-bottom:0!important;color:var(--ph-ink)
+}
+.page-header.ph[data-mood=siang]{--ph-sky1:#d3e9f1;--ph-sky2:#f2f8f5;--ph-sun:#fff1c9;--ph-sunx:70%;--ph-suny:22%;--ph-m1:#c8dbdc;--ph-m2:#a9cbb8}
+.page-header.ph[data-mood=senja]{
+  --ph-sky1:#f0dcd3;--ph-sky2:#fbefdc;--ph-sun:#ffd1a3;--ph-sunx:84%;--ph-suny:44%;
+  --ph-m1:#d9cbc6;--ph-m2:#c5c2ad;--ph-f1:#d3cc9e;--ph-f2:#c0bd88;--ph-tree:#a9b08a;--ph-tree2:#99a27c;
+  --ph-ink:#2b1f18;--ph-sub:#6a564a;--ph-accent:#8a4a26;--ph-cloud:#fff7ee
+}
+.page-header.ph::before,.page-header.ph::after{content:none!important;display:none!important}
+
+.ph-scene{position:absolute;inset:0;z-index:0;pointer-events:none}
+.ph-sky{position:absolute;inset:0;background:linear-gradient(180deg,var(--ph-sky1) 0%,var(--ph-sky2) 75%)}
+.ph-sun{position:absolute;left:var(--ph-sunx);top:var(--ph-suny);width:clamp(120px,14vw,200px);aspect-ratio:1;margin:-7% 0 0 -7%;border-radius:50%;
+  background:radial-gradient(circle,var(--ph-sun) 0 20%,color-mix(in srgb,var(--ph-sun) 40%,transparent) 36%,transparent 70%)}
+.ph-clouds{position:absolute;inset:0 0 45% 0}
+.ph-cloud{position:absolute;top:var(--t);left:0;width:var(--w);fill:var(--ph-cloud);opacity:var(--o,.8);
+  animation:phDrift var(--d) linear infinite;animation-delay:var(--dl);will-change:transform}
+.ph-layer{position:absolute;left:-2%;bottom:0;width:104%;height:max(96px,calc(106vw * 190 / 1440 * .82));will-change:transform}
+.ph-win{fill:var(--ph-win)}
+.ph-veil{position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--ph-sky2) 70%,transparent) 0%,transparent 60%)}
+.ph-fade{position:absolute;left:0;right:0;bottom:-1px;height:22px;background:linear-gradient(180deg,transparent,var(--bg,#fff))}
+
+.ph-copy{position:relative;z-index:2;max-width:1140px}
+.ph-crumb{display:inline-flex;flex-wrap:wrap;font-size:.8rem;--bs-breadcrumb-divider-color:var(--ph-sub)!important}
+.page-header.ph .ph-crumb a{color:var(--ph-accent)!important;font-weight:600;text-decoration:none}
+.page-header.ph .ph-crumb a:hover{text-decoration:underline}
+.page-header.ph .ph-crumb .breadcrumb-item.active{color:var(--ph-sub)!important}
+.page-header.ph .ph-title{margin:.55rem 0 0;max-width:24ch;color:var(--ph-ink)!important;font-weight:750;letter-spacing:-.03em;line-height:1.12;
+  font-size:clamp(1.65rem,3.4vw,2.5rem);text-wrap:balance;text-shadow:none!important}
+.page-header.ph.ph-article .ph-title{max-width:30ch;font-size:clamp(1.5rem,3vw,2.2rem)}
+.page-header.ph .ph-desc{margin:.6rem 0 0;max-width:58ch;color:var(--ph-sub)!important;font-size:clamp(.92rem,1.3vw,1.02rem);line-height:1.6;
+  animation:phRise .8s cubic-bezier(.22,1,.36,1) .2s both}
+.page-header.ph .ph-meta{margin-top:.7rem;color:var(--ph-sub)}
+.page-header.ph .badge-cat{display:inline-block;margin-top:.8rem}
+.ph-crumb,.page-header.ph .ph-title{animation:phRise .7s cubic-bezier(.22,1,.36,1) both}
+.page-header.ph .ph-title{animation-delay:.08s}
+
+@keyframes phDrift{from{transform:translate3d(-30vw,0,0)}to{transform:translate3d(130vw,0,0)}}
+@keyframes phRise{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+
+@media (max-width:767.98px){
+  .page-header.ph{padding:1.4rem 0 4.6rem!important}
+  .ph-hide-sm{display:none}
+  .ph-veil{background:linear-gradient(180deg,color-mix(in srgb,var(--ph-sky2) 55%,transparent) 0%,transparent 70%)}
+}
+@media (prefers-reduced-motion:reduce){
+  .ph-cloud,.ph-crumb,.page-header.ph .ph-desc,.page-header.ph .ph-title{animation:none!important}
+  .ph-layer,.ph-clouds{transform:none!important}
+}
+html[data-theme=dark] .page-header.ph .ph-fade{background:linear-gradient(180deg,transparent,var(--bg,#0f1714))}

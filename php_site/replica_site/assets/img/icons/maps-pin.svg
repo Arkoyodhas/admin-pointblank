@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="mpGround" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9f0d3"/>
+      <stop offset="1" stop-color="#a8d99c"/>
+    </linearGradient>
+    <linearGradient id="mpFoldA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="mpFoldB" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="mpPin" cx=".36" cy=".3" r=".8">
+      <stop offset="0" stop-color="#ff7a6b"/>
+      <stop offset=".45" stop-color="#ea4335"/>
+      <stop offset="1" stop-color="#a5261b"/>
+    </radialGradient>
+    <radialGradient id="mpShadow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#000" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mpDot" cx=".4" cy=".35" r=".7">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e9e3e1"/>
+    </radialGradient>
+  </defs>
+  <path d="M6 22 L22 16 L42 22 L58 16 L58 52 L42 58 L22 52 L6 58 Z" fill="url(#mpGround)" stroke="#7fb873" stroke-width="1"/>
+  <path d="M22 16 L42 22 L42 58 L22 52 Z" fill="#c4e6bb"/>
+  <path d="M22 16 L22 52 L6 58 L6 22 Z" fill="url(#mpFoldA)"/>
+  <path d="M42 22 L42 58 L58 52 L58 16 Z" fill="url(#mpFoldB)"/>
+  <path d="M6 40 C16 36 22 44 32 40 S50 34 58 38" fill="none" stroke="#7cc4f2" stroke-width="4" stroke-linecap="round"/>
+  <path d="M10 26 L54 50" fill="none" stroke="#ffd45c" stroke-width="3" stroke-linecap="round"/>
+  <path d="M10 26 L54 50" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="2 2" stroke-linecap="round"/>
+  <ellipse cx="32" cy="45" rx="8" ry="2.6" fill="url(#mpShadow)"/>
+  <path d="M32 45 C32 45 18 31.5 18 21.5 C18 13.5 24.3 7 32 7 C39.7 7 46 13.5 46 21.5 C46 31.5 32 45 32 45 Z" fill="url(#mpPin)" stroke="#8c1f16" stroke-width=".8"/>
+  <path d="M24 15.5 C26 11.5 30 10 33.5 10.3" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="32" cy="21.5" r="5.4" fill="url(#mpDot)"/>
+  <circle cx="32" cy="21.5" r="5.4" fill="none" stroke="#8c1f16" stroke-opacity=".35" stroke-width=".6"/>
+</svg>

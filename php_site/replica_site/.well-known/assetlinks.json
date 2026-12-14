@@ -1,0 +1,14 @@
+[
+    {
+        "relation": [
+            "delegate_permission/common.handle_all_urls"
+        ],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "id.my.sambi.twa",
+            "sha256_cert_fingerprints": [
+                "64:3E:04:E1:BC:0D:DE:22:80:6A:8C:AD:B9:D9:4F:A0:B6:1B:B5:5F:16:90:00:18:5C:E4:81:85:84:30:FE:BD"
+            ]
+        }
+    }
+]
