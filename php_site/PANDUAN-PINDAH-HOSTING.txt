@@ -1,0 +1,10 @@
+PANDUAN PINDAH HOSTING - Desa Sambi
+Dibuat: 14/12/2026 10:10
+
+1. Di cPanel hosting baru, buat database MySQL + user, lalu beri user itu semua hak (All Privileges).
+2. Unggah isi folder 'website' ke public_html (File Manager > Upload > Extract).
+3. Buka phpMyAdmin, pilih database baru, tab Import, pilih file database.sql, klik Import.
+4. Edit public_html/config/config.php: isi db_host, db_name, db_user, db_pass sesuai langkah 1.
+5. Buka alamat website. Jika domain berubah, login admin lalu cek Pengaturan > Umum.
+
+Catatan: password database lama sengaja tidak disertakan. Pastikan PHP 8.0+ dan ekstensi pdo_mysql, gd, zip, curl aktif.
