@@ -128,6 +128,7 @@ class ReplicaSync {
         $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
         $local = array_flip(array_map(fn($r) => (string) array_values($r)[0], db_all("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")));
         $lastSince = date('Y-m-d H:i:s', max(0, (int) Replica::state('last_sync_ok', '0') - 600));
+        $pkSeen = json_decode(Replica::state('pk_max', '{}'), true) ?: [];
         foreach ($m['tables'] as $t => $remote) {
             if (!self::syncedTable($t) || !preg_match('/^[A-Za-z0-9_$]+$/', $t)) continue;
             if (time() - $start > $budget) { $stats['errors'][] = 'Waktu habis, dilanjutkan sinkron berikutnya.'; break; }
@@ -143,17 +144,21 @@ class ReplicaSync {
                 } elseif (self::signatureOf($t, $info) === $remote['sig']) continue;
                 $stats['tables']++;
                 if ($info['pk_int'] && !in_array($t, $stats['rebuilt'], true)) {
+                    if (isset($pkSeen[$t])) db_exec("DELETE FROM " . self::q($t) . " WHERE " . self::q($info['pk'][0]) . " > ?", [(int) $pkSeen[$t]]);
                     $localMax = (int) db_val("SELECT COALESCE(MAX(" . self::q($info['pk'][0]) . "), 0) FROM " . self::q($t));
                     $stats['rows'] += self::fetchInto($t, $info, ['mode' => 'delta', 'pk_max' => min($localMax, (int) $remote['pk_max']), 'since' => $lastSince], false);
                     if ($localMax > (int) $remote['pk_max']) db_exec("DELETE FROM " . self::q($t) . " WHERE " . self::q($info['pk'][0]) . " > ?", [(int) $remote['pk_max']]);
+                    $pkSeen[$t] = (int) $remote['pk_max'];
                     if (self::signatureOf($t, $info) === $remote['sig']) continue;
                 }
                 $stats['rows'] += self::fetchInto($t, $info, ['mode' => 'all'], true);
+                $pkSeen[$t] = (int) $remote['pk_max'];
             } catch (Throwable $e) {
                 $stats['errors'][] = $t . ': ' . mb_substr($e->getMessage(), 0, 160);
             }
         }
         db()->exec('SET FOREIGN_KEY_CHECKS=1');
+        Replica::setState('pk_max', json_encode($pkSeen));
         if ($stats['rows'] > 0) { Cache::clear(); unset($GLOBALS['settings_runtime_cache']); }
         if (time() - $start < $budget) self::pullFiles($stats, $budget - (time() - $start));
         return $stats;
@@ -227,7 +232,7 @@ class ReplicaSync {
     public static function pushBack(int $since): array {
         @set_time_limit(0);
         $sinceDt = date('Y-m-d H:i:s', $since - 300);
-        $stats = ['tables' => 0, 'rows' => 0, 'inserted' => 0, 'updated' => 0, 'conflicts' => 0, 'files' => 0, 'errors' => []];
+        $stats = ['tables' => 0, 'rows' => 0, 'inserted' => 0, 'updated' => 0, 'conflicts' => 0, 'files' => 0, 'errors' => [], 'skipped' => []];
         foreach (self::tables() as $t) {
             if (in_array($t, Replica::NOISY, true)) continue;
             $i = self::info($t);
@@ -241,7 +246,8 @@ class ReplicaSync {
                 if (!$rows) break;
                 $r = self::callPrimary('push', ['table' => $t, 'since' => $sinceDt, 'rows' => array_map([self::class, 'encodeRow'], $rows)], 120);
                 if (empty($r['ok'])) { $stats['errors'][] = $t . ': ' . ($r['error'] ?? 'gagal'); break; }
-                if ((int) $r['accepted'] !== count($rows)) $stats['errors'][] = $t . ': verifikasi jumlah tidak cocok';
+                if ((int) $r['accepted'] + (int) ($r['failed'] ?? 0) !== count($rows)) $stats['errors'][] = $t . ': verifikasi jumlah tidak cocok';
+                foreach (array_slice((array) ($r['errors'] ?? []), 0, 3) as $er) $stats['skipped'][] = $er;
                 foreach (['inserted', 'updated', 'conflicts'] as $k) $stats[$k] += (int) ($r[$k] ?? 0);
                 $stats['rows'] += count($rows);
                 $offset += count($rows);
@@ -260,37 +266,59 @@ class ReplicaSync {
         return $stats;
     }
 
-    /** Sisi UTAMA: terima baris dari VPS. Data terbaru menang; bentrokan dicatat. */
+    /** Sisi UTAMA: terima baris dari VPS. Data terbaru menang; bentrokan nyata dicatat. */
     public static function acceptPush(string $t, string $since, array $rows): array {
         if (!self::syncedTable($t) || !in_array($t, self::tables(), true)) return ['ok' => false, 'error' => 'Tabel tidak dikenal'];
         $i = self::info($t);
-        $out = ['ok' => true, 'accepted' => 0, 'inserted' => 0, 'updated' => 0, 'conflicts' => 0];
+        $out = ['ok' => true, 'accepted' => 0, 'inserted' => 0, 'updated' => 0, 'unchanged' => 0, 'conflicts' => 0, 'failed' => 0, 'errors' => []];
         $pkWhere = implode(' AND ', array_map(fn($c) => self::q($c) . ' = ?', $i['pk']));
+        Replica::ensureSchema();
         db()->exec('SET FOREIGN_KEY_CHECKS=0');
+        db()->beginTransaction();
         foreach ($rows as $row) {
-            $row = array_intersect_key(self::decodeRow($row), array_flip($i['cols']));
+            $row = array_intersect_key(self::decodeRow((array) $row), array_flip($i['cols']));
             $pkVals = array_map(fn($c) => $row[$c] ?? null, $i['pk']);
-            $cur = db_row("SELECT " . ($i['updated'] ? 'updated_at' : '1') . " u FROM " . self::q($t) . " WHERE $pkWhere", $pkVals);
-            if (!$cur) {
-                db_exec('INSERT INTO ' . self::q($t) . ' (' . implode(',', array_map([self::class, 'q'], array_keys($row))) . ') VALUES (' . implode(',', array_fill(0, count($row), '?')) . ')', array_values($row));
-                $out['inserted']++;
-            } else {
-                $primaryChanged = $i['updated'] && $cur['u'] !== null && (string) $cur['u'] >= $since;
-                $incomingNewer = !$i['updated'] || (string) ($row['updated_at'] ?? '') >= (string) $cur['u'];
-                if ($primaryChanged) {
-                    $out['conflicts']++;
-                    Replica::event('conflict', 'warn', "Bentrok $t #" . implode('/', $pkVals) . ': ' . ($incomingNewer ? 'data VPS lebih baru dipakai' : 'data utama lebih baru dipertahankan'));
+            $label = "$t #" . implode('/', array_map('strval', $pkVals));
+            try {
+                $cur = db_row("SELECT * FROM " . self::q($t) . " WHERE $pkWhere", $pkVals);
+                if (!$cur) {
+                    $cols = array_keys($row);
+                    $upd = array_values(array_diff($cols, $i['pk']));
+                    $sql = 'INSERT INTO ' . self::q($t) . ' (' . implode(',', array_map([self::class, 'q'], $cols)) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')';
+                    try {
+                        db_exec($sql, array_values($row));
+                        $out['inserted']++;
+                    } catch (PDOException $e) {
+                        if ((int) ($e->errorInfo[1] ?? 0) !== 1062 || !$upd) throw $e;
+                        db_exec($sql . ' ON DUPLICATE KEY UPDATE ' . implode(',', array_map(fn($c) => self::q($c) . '=VALUES(' . self::q($c) . ')', $upd)), array_values($row));
+                        $out['updated']++; $out['conflicts']++;
+                        Replica::event('conflict', 'warn', "Bentrok kunci unik $label: data VPS menimpa baris utama yang sama (mis. slug/tiket/kunci pengaturan).");
+                    }
+                } else {
+                    $same = true;
+                    foreach ($row as $c => $v) if ((string) ($cur[$c] ?? '') !== (string) ($v ?? '') || (($cur[$c] ?? null) === null) !== ($v === null)) { $same = false; break; }
+                    if ($same) { $out['unchanged']++; $out['accepted']++; continue; }
+                    $incomingNewer = !$i['updated'] || (string) ($row['updated_at'] ?? '') >= (string) ($cur['updated_at'] ?? '');
+                    if ($i['updated'] && $cur['updated_at'] !== null && (string) $cur['updated_at'] >= $since && (string) $cur['updated_at'] !== (string) ($row['updated_at'] ?? '')) {
+                        $out['conflicts']++;
+                        Replica::event('conflict', 'warn', "Bentrok $label: " . ($incomingNewer ? 'data VPS lebih baru dipakai' : 'data utama lebih baru dipertahankan'));
+                    }
+                    if ($incomingNewer) {
+                        $set = $row; foreach ($i['pk'] as $c) unset($set[$c]);
+                        if ($set) db_update($t, $set, $pkWhere, $pkVals);
+                        $out['updated']++;
+                    } else $out['unchanged']++;
                 }
-                if ($incomingNewer) {
-                    $set = $row; foreach ($i['pk'] as $c) unset($set[$c]);
-                    if ($set) db_update($t, $set, $pkWhere, $pkVals);
-                    $out['updated']++;
-                }
+                $out['accepted']++;
+            } catch (Throwable $e) {
+                $out['failed']++;
+                $out['errors'][] = $label . ': ' . mb_substr($e->getMessage(), 0, 160);
+                Replica::event('conflict', 'error', "Gagal menyalin $label: " . mb_substr($e->getMessage(), 0, 200));
             }
-            $out['accepted']++;
         }
+        if (db()->inTransaction()) db()->commit();
         db()->exec('SET FOREIGN_KEY_CHECKS=1');
-        if ($out['inserted'] + $out['updated'] > 0) Cache::clear();
+        if ($out['inserted'] + $out['updated'] > 0) { Cache::clear(); unset($GLOBALS['settings_runtime_cache']); }
         return $out;
     }
 

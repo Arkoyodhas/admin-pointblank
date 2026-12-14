@@ -60,10 +60,14 @@
     $('stRowsSub').textContent = ls ? (ls.files + ' file · ' + ls.tables + ' tabel') : 'baris / file';
     setStat('stCron', rep && rep.cron_last ? dur(d.now - rep.cron_last) : '—', rep && rep.cron_last && d.now - rep.cron_last < 300 ? 'ok' : 'warn');
     renderEvents(); renderExpiry(d.expiry);
+    var fo = root.querySelector('[data-cmd=failover]'), fb = root.querySelector('[data-cmd=failback]');
+    fo.disabled = failover || !repUp; fb.disabled = !failover;
+    fo.title = failover ? 'Sudah di VPS' : !repUp ? 'VPS tidak merespons' : ''; fb.title = failover ? '' : 'Website sudah di server utama';
   }
 
   function renderEvents() {
-    var evs = (last && last.replica && last.replica.events) || [];
+    var evs = ((last && last.replica && last.replica.events) || []).concat((last && last.local_events) || []);
+    evs.sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); });
     var list = evs.filter(function (e) { return !evFilter || e.type === evFilter; });
     $('svEvents').innerHTML = list.length ? list.map(function (e) {
       return '<div class="lv-' + esc(e.level) + '"><time>' + esc(String(e.created_at).slice(5, 16)) + '</time><span><em>' + esc(e.type.toUpperCase()) + '</em> ' + esc(e.message) + '</span></div>';

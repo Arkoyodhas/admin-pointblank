@@ -266,7 +266,7 @@ class Replica {
                 'cron_last' => (int) self::state('cron_last', '0'),
                 'primary_ip' => (string) (self::node()['primary_ip'] ?? ''),
                 'vps_ip' => (string) (self::node()['vps_ip'] ?? ''),
-                'events' => self::events(25),
+                'events' => self::events(60),
             ];
         }
         return $out;
@@ -296,6 +296,7 @@ class Replica {
                 $lvl = strtolower($m[2] !== '' ? $m[2] : 'info');
                 $lvl = str_contains($lvl, 'fatal') || str_contains($lvl, 'parse') || $lvl === 'error' ? 'error' : ($lvl === 'warning' ? 'warning' : ($lvl === 'info' ? 'info' : 'notice'));
                 $msg = trim(mb_substr($m[3], 0, 1200));
+                if ($lvl === 'info' && preg_match('/SQLSTATE|DB error|Exception|Uncaught|gagal|failed|error/i', $msg)) $lvl = 'error';
                 if ($level !== '' && $lvl !== $level) continue;
                 if ($search !== '' && stripos($msg, $search) === false) continue;
                 $key = md5($lvl . preg_replace('/\d+/', '#', mb_substr(strtok($msg, "\n"), 0, 300)));

@@ -29,7 +29,7 @@ class ReplicaCommand {
             return ReplicaOps::statusText($local, $peer && !empty($peer['ok']) ? $peer : null);
         }
         if ($text === 'LOG') {
-            $logs = Replica::logs('', '', 5);
+            $logs = Replica::logs('', 'error', 5) ?: Replica::logs('', 'warning', 5);
             if (!$logs) return '✅ Tidak ada error tercatat di server ini.';
             return "🧾 *5 ERROR TERAKHIR*\n" . implode("\n", array_map(fn($l) => '• [' . strtoupper($l['level']) . '] ' . ($l['last'] ? date('d/m H:i', $l['last']) . ' ' : '') . mb_substr(strtok($l['message'], "\n"), 0, 140) . ($l['count'] > 1 ? ' (×' . $l['count'] . ')' : ''), $logs));
         }

@@ -49,3 +49,8 @@ body.admin-body .cc .sv-base h3 { color: #fff; }
 @media (max-width: 1199px) { .sv-bases { grid-template-columns: 1fr; gap: 0; } .sv-link { height: 70px; } .sv-link i { left: 50%; right: auto; top: 0; bottom: 0; width: 3px; height: auto; background: repeating-linear-gradient(180deg, var(--org) 0 12px, transparent 12px 22px); background-size: 3px 44px; animation-name: svFlowV; } }
 @keyframes svFlowV { to { background-position: 0 44px; } }
 @media (max-width: 767px) { .sv-logbar, .sv-form2 { grid-template-columns: 1fr; } .sv-meters { grid-template-columns: repeat(3, 1fr); } .sv-big { width: 100%; } }
+
+.cc input[type=date]::-webkit-calendar-picker-indicator { filter: invert(.85); cursor: pointer; }
+.cc .cc-cron code { white-space: pre-wrap; word-break: break-all; }
+.cc-actions .cc-btn:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+@media (max-width: 767px) { .sv-base h3 { padding-right: 96px; font-size: 1.05rem; } .sv-serve { right: 18px; } }

@@ -34,6 +34,7 @@ class ServerController extends Controller {
             'serving' => $mode === 'failover' ? 'vps' : 'primary',
             'lag' => $rep && !empty($rep['last_sync']) ? time() - (int) $rep['last_sync'] : null,
             'settings' => Replica::settings(), 'expiry' => $expiry, 'now' => time(),
+            'local_events' => Replica::role() === 'primary' ? Replica::events(40) : [],
         ];
     }
 
@@ -76,6 +77,10 @@ class ServerController extends Controller {
     public function settings(): void {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('admin/server');
         verify_csrf();
+        $pin = trim((string) ($_POST['rp_pin'] ?? ''));
+        if ($pin !== '' && !preg_match('/^\d{4,8}$/', $pin)) { flash('danger', 'PIN WhatsApp harus 4–8 angka. Tidak ada yang disimpan.'); redirect('admin/server'); }
+        $tok = trim((string) ($_POST['rp_cf_token'] ?? ''));
+        if ($tok !== '' && !Replica::configured()) { flash('danger', 'Simpan alamat VPS dulu (kunci rahasia diperlukan untuk mengenkripsi token).'); redirect('admin/server'); }
         $int = fn(string $k, int $min, int $max, int $def) => (string) max($min, min($max, (int) ($_POST[$k] ?? $def)));
         set_setting('rp_interval_min', $int('rp_interval_min', 1, 60, 5));
         set_setting('rp_fail_threshold', $int('rp_fail_threshold', 2, 10, 3));
@@ -85,16 +90,8 @@ class ServerController extends Controller {
         $recs = implode(',', array_filter(array_map(fn($r) => strtolower(trim($r)), explode(',', (string) ($_POST['rp_cf_records'] ?? ''))), fn($r) => preg_match('/^[a-z0-9.-]+$/', $r)));
         set_setting('rp_cf_records', $recs);
         foreach (['rp_domain_expiry', 'rp_vps_domain_expiry'] as $k) { $v = (string) ($_POST[$k] ?? ''); set_setting($k, preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : ''); }
-        $tok = trim((string) ($_POST['rp_cf_token'] ?? ''));
-        if ($tok !== '') {
-            if (!Replica::configured()) { flash('danger', 'Simpan alamat VPS dulu (kunci rahasia diperlukan untuk mengenkripsi token).'); redirect('admin/server'); }
-            set_setting('rp_cf_token_enc', Replica::encrypt($tok));
-        }
-        $pin = trim((string) ($_POST['rp_pin'] ?? ''));
-        if ($pin !== '') {
-            if (!preg_match('/^\d{4,8}$/', $pin)) { flash('danger', 'PIN WhatsApp harus 4–8 angka.'); redirect('admin/server'); }
-            set_setting('rp_pin_hash', password_hash($pin, PASSWORD_DEFAULT));
-        }
+        if ($tok !== '') set_setting('rp_cf_token_enc', Replica::encrypt($tok));
+        if ($pin !== '') set_setting('rp_pin_hash', password_hash($pin, PASSWORD_DEFAULT));
         Cache::forget('rp-expiry-report');
         log_activity('edit', 'server', 'Pengaturan server cadangan diperbarui');
         if (Replica::role() === 'primary' && Replica::configured()) Replica::callPeer('command', ['action' => 'sync_now'], 5);
