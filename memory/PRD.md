@@ -11,3 +11,6 @@ Plain PHP 8 MVC (index.php front controller, core/, controllers/, views/), MySQL
 - Testing: 27/27 backend checks, UI verified.
 ## Backlog
 P1: uptime/response history charts, weekly WA report, auto-block IP. P2: multiple WA recipients by role, WA reply commands ("STATUS"), DB size alerts.
+## 2026-12-14 (iter 2)
+- Delivered code-only zip (no images/video/audio/uploads) + database-lengkap.sql (original data + all runtime schema migrations applied + cc_* tables; verified import 100/100 tables). Fixed tools/check_admin_integrity.php wrong table `gallery` -> `galleries`.
+- Download: /app/frontend/public/downloads/kode-lengkap-desa-sambi-20261214.zip
