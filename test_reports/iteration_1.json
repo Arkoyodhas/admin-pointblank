@@ -1,0 +1,42 @@
+{
+  "summary": "Tested the PHP Desa Sambi site at http://localhost:8099 end to end: login and CSRF handling, the session save_path fallback, logout token, Cache-Control, the per-IP login rate limit, migration package (build, reconnect, import), Pusat Komando (RBAC, all JSON endpoints, threat detection, block and unblock, monitors, settings, Fonnte test-WA, cron CLI/HTTP), regression pages, and the UI with Playwright (cookie injection, desktop and mobile). 27/27 backend pytest checks pass. Fixed 1 UI bug: the ANCAMAN AKTIF tile was invisible whenever threats existed (CSS animation conflict). Found 2 minor functional issues (listed below).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /admin/komando/settings", "issue": "WA numbers are split on spaces (preg_split('/[,;\\s]+/')), so a number typed with spaces like '0812 1111 2222' becomes 3 short pieces. All of them are silently dropped and cc_wa_targets is saved empty. The page still shows the success flash 'Pengaturan ... disimpan' and gives no warning that numbers were rejected. Numbers with dashes work. Suggested fix: split only on comma, semicolon or newline, then normalize each item, and flash a warning when an entry is rejected."},
+      {"endpoint": "CommandCenter::runCycle (daily summary)", "issue": "After 3 failed sends, cc_last_summary_date is still set, so the 'Ringkasan terkirim' row shows today's date even though no WA was delivered. This is misleading; store a failed status instead."},
+      {"endpoint": "Security::rateLimitPersistent('admin-login-ip', 20, 900)", "issue": "Works as designed (21st POST from the same IP is blocked, and other IPs are not affected). However, it counts every POST, successful logins included, per IP. Admins behind one shared NAT (village office) can lock each other out for 15 min. Consider counting only failed attempts."},
+      {"endpoint": "POST /admin/komando/monitor-add", "issue": "httpCheck accepts any http(s) URL, including internal addresses (127.0.0.1, 10.x, 169.254.169.254). This is SSRF, limited to superadmin, so low risk. Consider blocking private and metadata ranges."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Komando stat tile ANCAMAN AKTIF", "issue": "FIXED by T1. '.cc-stat.is-bad { animation: ccAlarm }' overrode the '.cc-in' entrance animation (opacity 0 -> 1, forwards), so the tile stayed at opacity 0 and was invisible exactly when threats were active (it also hit any is-bad tile, e.g. website DOWN). Fix: added 'opacity:1; transform:none' to .cc-stat.is-bad in assets/css/komando.css. Verified: computed opacity is now 1 and the red tile is visible.", "selector": "[data-testid=stat-threats]", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Pusat Komando hero", "issues": ["The clock and date use the browser's local time (new Date()), while all other times are server WIB. An admin browsing from another time zone sees a clock that does not match the server times. Format with timeZone 'Asia/Jakarta' or a server offset."]}
+    ]
+  },
+  "test_report_links": ["/app/php_site/devtools/test_komando_backend.py", "/app/php_site/devtools/reconnect_test.php", "/app/php_site/devtools/ratelimit_test.py", "/app/test_reports/pytest/komando_results.xml"],
+  "action_items": [
+    "Fix WA target parsing in KomandoController::settings: split on , ; and newline only (allow spaces inside a number) and warn when entries are rejected.",
+    "Do not mark cc_last_summary_date as sent when all 3 tries failed (or show a 'GAGAL' state in logistics).",
+    "Optional: count only failed logins in the per-IP persistent rate limit; block private/metadata IPs in monitor-add; make the komando clock use the WIB time zone.",
+    "Note: seeded test activity_logs for IP 103.147.8.22 have created_at in UTC (03:31) while the app writes WIB (10:xx). They were probably inserted with MySQL NOW() (global time_zone=SYSTEM/UTC), which makes the kill feed show mixed times. Test-data artifact only."
+  ],
+  "critical_code_review_comments": [
+    "db_stmt retries once on 2006/2013. With EMULATE_PREPARES the error comes from execute(), so the retry path works (verified with reconnect_test.php: SESSION wait_timeout=1 + sleep -> db_val, db_ping and Migration::dump all reconnect and succeed). Caveat: a retried INSERT/UPDATE could run twice if the server applied it before dropping the connection. This is acceptable but worth knowing.",
+    "Visitor::ip trusts CF-Connecting-IP and X-Forwarded-For only when REMOTE_ADDR is in a trusted range (Cloudflare, RFC1918, loopback, or cfg trusted_proxies). Right-to-left walk of the XFF chain, skipping trusted hops: correct. Anyone whose traffic arrives through Cloudflare can still set CF-Connecting-IP only via Cloudflare itself, which is fine.",
+    "komando.js escapes all server data via esc() before innerHTML. Verified: attacker-controlled request path and User-Agent containing <script>/<img onerror> were rendered inert in the kill feed.",
+    "Flash output uses Security::cleanHtml in admin_header, login and the public header. The SVG sanitizer regex strips animate, animateTransform, animateMotion and set.",
+    "tools/cron-komando.php returns 404 for non-CLI SAPIs (verified over HTTP, both via the router and via raw php -S docroot)."
+  ],
+  "updated_files": ["/app/php_site/website/assets/css/komando.css", "/app/php_site/devtools/test_komando_backend.py", "/app/php_site/devtools/reconnect_test.php", "/app/php_site/devtools/ratelimit_test.py"],
+  "success_rate": {"backend": "100% (27/27 pytest + reconnect + rate-limit + import checks)", "frontend": "95% (all panels and actions work; 1 visibility bug fixed by T1; clock time-zone nit)"},
+  "test_credentials": "From /app/memory/test_credentials.md: arko / Test12345! (super admin), laras / Test12345! (admin). Logged in with devtools/login_test.py and injected the cookie.",
+  "seed_data_creation": "None kept. Created TEST_ monitors, threat events for 203.0.113.x IPs (via X-Forwarded-For, since localhost is a trusted proxy), activity_logs for those IPs, request_rate_limits rows and cc_* settings during tests. All were removed afterwards by ip/key; cc_site_url was restored. blocked_ips is back to its original 1 row and cc_monitors to 0. Audit activity_logs written by the superadmin session (block/unblock/monitor/settings/WA entries) remain as normal audit history. Migration zips created in storage/migrasi (3 files). The scratch database scratch_t1 was dropped.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "PHP app served by php -S on 127.0.0.1:8099 (router /tmp/router.php, session.save_path set to a non-existent cpanel dir; the app falls back to storage/sessions). Run the regression suite with: cd /app/php_site/devtools && python3 -m pytest -p no:cacheprovider -c /dev/null test_komando_backend.py -q. Because 127.0.0.1 is a trusted proxy, you can simulate other client IPs with the X-Forwarded-For header. The UI needs DESA_SESSION cookie injection (the device proof-of-work blocks headless login). Fonnte token is fake, so WA calls return 'invalid token' (expected)."
+}
