@@ -1,0 +1,35 @@
+{
+  "summary": "Retested the fixes from iteration_2 and ran a quick regression on the local primary (:8099) and replica (:8097). FIX 1 PASS: a push of site_settings id 9999992 with key 'village_name' returns 200, ok:true, conflicts:1, updated:1, with no duplicate row. In the same batch, a row that is too long goes to failed:1 with an SQLSTATE message, and the next row is still inserted. FIX 2 PASS: panel JSON has local_events, and the BENTROK tab on the primary shows the conflict events. FIX 3 PASS with one gap: failover then failback right after a sync reports conflicts:0, and the full kill-primary cycle gives conflicts:0. But if the admin logs in on the primary after the last sync and then clicks the buttons, you get 1 false conflict on users #1. FIX 4 PASS: after replica --test, the next --sync fetches 0 rows (activity_logs is not fetched again) and the second sync reports tables:0. FIX 5 PASS: PIN 'ab' gives an error flash and the interval, threshold and auto flags stay the same. FIX 6 PASS: a 'DB error [..] SQLSTATE' line is level=error in the panel logs and in the WA LOG reply. FIX 7 PARTIAL: on page load in normal mode, PINDAH KE VPS is enabled and KEMBALI KE UTAMA is disabled. The date picker icon is inverted and visible, the install command wraps, and the mobile badge does not visibly overlap the title. NEW BUG: after a button click, server.js turns the clicked button back on, so after failover both buttons are enabled, and after failback both are enabled. Regression PASS: sync twice gives tables:0 the second time. The full failover/failback cycle works: 3 failed checks lead to failover, the TEST complaint is copied to the primary with the same id 400001, and auto failback runs. /admin/komando and /admin/server return 200 on both nodes. The older suite (33 tests) and the new suite (4 tests) all pass.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "ReplicaSync::acceptPush / pushBack", "issue": "False conflict: pushBack sends every VPS row with updated_at >= failover_start - 300s, including stale copies the VPS never edited. If the primary changed the row after the last sync (for example users.last_login when the admin logs in, then clicks PINDAH KE VPS), acceptPush counts a conflict ('Bentrok users #1: data utama lebih baru dipertahankan'). Seen twice. Fix: skip the conflict, and the row, when the incoming updated_at is older than the failover start (the 'since' value without the 300s margin), or run a pull before a manual failover."},
+      {"endpoint": "ReplicaSync::acceptPush", "issue": "A UNIQUE-key collision is always counted as a conflict and logged as a warning, even when the values are the same (village_name, same value)."},
+      {"endpoint": "Replica::logs", "issue": "The error rule matches the bare words 'error', 'failed' and 'gagal' anywhere in a plain line, which may mark harmless info lines as errors (e.g. '0 errors'). Minor."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "server.js command click handler", "issue": "Line 104 runs b.disabled = false after render(j.data), which undoes the mode-based state. After PINDAH KE VPS succeeds both buttons are enabled, and the same after KEMBALI KE UTAMA. They are correct only after a reload. Fix: after the request, call render(last) again, or only remove is-busy and let render decide disabled.", "selector": "[data-cmd=failover], [data-cmd=failback]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/php_site/devtools/test_replika_backend.py", "/app/php_site/devtools/test_replika_fixes.py", "/app/test_reports/pytest/replika_fixes.xml"],
+  "action_items": [
+    "server.js: do not set b.disabled=false after a command; call render(last) again so the failover/failback button states follow the mode",
+    "pushBack/acceptPush: do not count a conflict, or push the row, when the VPS row's updated_at is older than the failover start (stale synced copy)",
+    "Optional: do not count a UNIQUE-key collision as a conflict when the non-key values are the same"
+  ],
+  "critical_code_review_comments": [
+    "acceptPush runs one transaction per batch and catches errors per row, which is fine on InnoDB because a failed statement only rolls back that statement. A deadlock or lock-wait error inside the batch would roll back the whole transaction while later rows still count as accepted. Consider a SAVEPOINT per row.",
+    "pull(): deleting rows above the stored pk_max before the delta works. A primary-side delete of rows above pk_max is still handled only by the later full-refetch path."
+  ],
+  "updated_files": ["/app/php_site/devtools/test_replika_fixes.py"],
+  "success_rate": {"backend": "100% (37/37 pytest; FIX 1, 3, 4, 5, 6 verified, FIX 3 with 1 false-positive edge case)", "frontend": "85% (BENTROK tab, initial button states, date icon, code wrap and mobile OK; button state after click is wrong)"},
+  "seed_data_creation": "Temporary rows only, all removed by id: complaint TEST-IT3-1 (id 400001), site_settings 9999994/9999995 TEST_ rows, a TEST_ log line. The rp_* settings created by test_replika_backend.py TestSettings were deleted; only rp_stable_min=3 remains on both nodes. Existing site_settings 'village_name' was overwritten with its own value (unchanged).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/php_site/devtools && python3 -m pytest test_replika_backend.py test_replika_fixes.py -p no:cacheprovider. TestSettings in test_replika_backend.py leaves rp_* settings (PIN 1234, fake CF token, rp_stable_min=10). Afterwards delete them and set rp_stable_min back to 3. For the browser, take a cookie from login_test.py and inject DESA_SESSION for domain localhost. Logging in updates users #1 on the primary, so sync the replica before a manual failover/failback if you expect conflicts:0. Both servers are running, mode=normal, and the secret was not changed.",
+  "test_credentials": "arko / Test12345! (superadmin), laras / Test12345! from /app/memory/test_credentials.md"
+}
